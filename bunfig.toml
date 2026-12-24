@@ -1,0 +1,4 @@
+[install]
+# Renovate does not check the release age of transitive dependencies, so Bun does (3 days, in seconds).
+# To take an urgent security fix early, add "<package>@<version>" to minimumReleaseAgeExcludes.
+minimumReleaseAge = 259200

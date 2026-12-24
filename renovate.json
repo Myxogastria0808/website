@@ -1,9 +1,37 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:base"],
+  "extends": [
+    "config:recommended",
+    ":pinAllExceptPeerDependencies",
+    "helpers:pinGitHubActionDigests"
+  ],
   "timezone": "Asia/Tokyo",
-  "dependencyDashboard": false,
+  "dependencyDashboard": { "enabled": true },
   "prConcurrentLimit": 0,
-  "schedule": ["after 11pm and before 1am"],
-  "automergeSchedule": ["after 11pm and before 1am on saturday"]
+  "schedule": ["after 11pm", "before 1am"],
+  "automergeSchedule": ["* 23 * * 6", "* 0 * * 0"],
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "platformAutomerge": false,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "automerge": false
+  },
+  "packageRules": [
+    {
+      "description": "Automerge patch/minor updates of stable npm packages, except the build and deploy toolchain",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "matchCurrentVersion": "!/^0/",
+      "matchPackageNames": ["!wrangler", "!@cloudflare/vite-plugin"],
+      "automerge": true
+    },
+    {
+      "description": "Vike does not support @cloudflare/vite-plugin v2 yet: https://github.com/vikejs/vike/issues/3902",
+      "matchPackageNames": ["@cloudflare/vite-plugin"],
+      "allowedVersions": "<2"
+    }
+  ]
 }
