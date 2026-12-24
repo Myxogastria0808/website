@@ -9,6 +9,7 @@ bun run dev       # Start dev server (Vike + Cloudflare Workers via workerd)
 bun run build     # Production build
 bun run preview   # Build + preview locally
 bun run deploy    # Build + deploy to Cloudflare Workers via wrangler
+bun run test:smoke # Start the production build and check every route (run build first)
 bun run typecheck # Type-check without emitting (tsc --noEmit)
 bun run lint      # Lint with oxlint
 bun run format    # Format with oxfmt

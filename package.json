@@ -8,6 +8,7 @@
     "build": "vike build",
     "preview": "vike build && vike preview",
     "deploy": "vike build && wrangler deploy",
+    "test:smoke": "bun scripts/smoke-test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint .",
     "format": "oxfmt .",
