@@ -14,7 +14,7 @@
     "prepare": "lefthook install"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.39.1",
+    "@cloudflare/vite-plugin": "^2.0.0",
     "@gsap/react": "^2.1.2",
     "fuse.js": "^7.4.2",
     "gsap": "^3.15.0",
