@@ -8,36 +8,39 @@
   "timezone": "Asia/Tokyo",
   "dependencyDashboard": { "enabled": true },
   "prConcurrentLimit": 0,
-  "schedule": ["after 11pm", "before 1am"],
-  "automergeSchedule": ["* 23 * * 6", "* 0 * * 0"],
-  "minimumReleaseAge": "7 days",
-  "minimumReleaseAgeBehaviour": "timestamp-required",
-  "internalChecksFilter": "strict",
-  "automerge": false,
+  "schedule": ["* 0 * * *"],
+  "automerge": true,
+  "automergeSchedule": ["* * * * 6"],
   "platformAutomerge": false,
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "minimumReleaseAge": null
+  },
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
+    "labels": ["security"],
     "automerge": true,
-    "automergeSchedule": ["at any time"]
+    "automergeSchedule": ["at any time"],
+    "minimumReleaseAge": null
   },
   "packageRules": [
     {
-      "description": "Automerge all npm updates, including major and 0.x, except the build and deploy toolchain",
-      "matchDatasources": ["npm"],
-      "matchUpdateTypes": ["patch", "minor", "major"],
-      "matchPackageNames": ["!wrangler", "!@cloudflare/vite-plugin"],
-      "automerge": true
-    },
-    {
-      "description": "Automerge GitHub Actions version updates. Digest-only updates stay manual because a moved tag can mean tampering",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["patch", "minor", "major"],
-      "automerge": true
+      "description": "Update these together: a newer wrangler with an older plugin breaks the Workers runtime in `vike preview`",
+      "matchPackageNames": ["wrangler", "@cloudflare/vite-plugin"],
+      "groupName": "cloudflare toolchain"
     },
     {
       "description": "Vike does not support @cloudflare/vite-plugin v2 yet: https://github.com/vikejs/vike/issues/3902",
       "matchPackageNames": ["@cloudflare/vite-plugin"],
       "allowedVersions": "<2"
+    },
+    {
+      "description": "Only the commit behind the same GitHub Actions version changed. A moved tag can mean tampering, so check it by hand",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
     }
   ]
 }

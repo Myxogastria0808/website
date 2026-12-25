@@ -28,6 +28,10 @@ bun run lint      # Lint with oxlint
 bun run format    # Format with oxfmt
 ```
 
+## Dependency updates and deployment
+
+See [.github/WORKFLOW.md](.github/WORKFLOW.md).
+
 ## Adding a Banner
 
 Banners are displayed in the Banners section on the home page.
