@@ -25,6 +25,14 @@ Exceptions:
 
 If a check fails, the pull request stays open and is handled by hand. The [Dependency Dashboard](https://github.com/Myxogastria0808/website/issues/30) lists all pending updates.
 
+## Updates of `flake.lock`
+
+The [`flake-update` workflow](workflows/flake-update.yaml) runs `nix flake update` every Wednesday, separately from Renovate. It pushes the update to the branch `flake-update`, runs all checks inside the updated dev shell, and moves `main` to that commit only if they pass. There is no pull request. If it fails, `main` stays as it is and the next run tries again.
+
+- The 7 day wait does not apply: the inputs are updated to their latest commits. `flake.lock` only affects the local dev shell. The site is built without Nix.
+- If a required check of `main` is added or renamed, change the `test` and `publish` jobs too.
+- GitHub stops the schedule after 60 days without activity in the repository. Enable it again on the Actions page.
+
 ## What Bun rejects
 
 [`bunfig.toml`](../bunfig.toml) makes Bun refuse versions younger than 3 days when it resolves them, including transitive packages. Renovate cannot add exceptions for Bun, so a security fix younger than 3 days fails. Retry the pull request from the Dependency Dashboard once the version is old enough. If it is urgent, check the release and add `<package>@<version>` to `minimumReleaseAgeExcludes`.

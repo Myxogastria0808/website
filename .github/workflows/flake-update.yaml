@@ -1,0 +1,121 @@
+name: flake-update
+
+# Updates flake.lock every week. The update reaches main only if every check
+# passes inside the updated dev shell. See .github/WORKFLOW.md.
+on:
+  schedule:
+    - cron: "0 3 * * 3" # Wednesday 12:00 JST
+  workflow_dispatch:
+  # Only runs the checks
+  pull_request:
+    paths: [flake.nix, flake.lock, .github/workflows/flake-update.yaml]
+
+permissions: {}
+
+concurrency: flake-update-${{ github.ref }}
+
+env:
+  BRANCH: flake-update
+
+jobs:
+  update:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the update to its branch
+    outputs:
+      sha: ${{ steps.update.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Update flake.lock
+        id: update
+        run: |
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "flake.lock is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update flake.lock" -- flake.lock
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # Runs the new tools, so it gets no write permissions
+  test:
+    needs: update
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.update.outputs.sha != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: nix develop --command bash -eo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.update.outputs.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bunx oxfmt --check .
+      - run: gitleaks git --no-banner --redact .
+      - run: bun run build
+      - run: bun run test:smoke
+      - name: Open the site in agent-browser
+        env:
+          AGENT_BROWSER_ARGS: --no-sandbox # Ubuntu runners block the sandbox of Chromium
+        run: |
+          node_modules/.bin/vike preview --port 4173 &
+          trap 'agent-browser close; kill %1' EXIT
+          for _ in $(seq 60); do
+            if curl -fsS -o /dev/null http://localhost:4173; then break; fi
+            sleep 1
+          done
+          agent-browser open http://localhost:4173
+          agent-browser get title | tee /dev/stderr | grep -q "Yuki Osada"
+
+  publish:
+    needs: [update, test]
+    if: needs.update.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      checks: read # wait for Workers Builds
+      contents: write # push to main
+      statuses: write # report the results
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.update.outputs.sha }}
+    steps:
+      # Required by the ruleset of main. Cloudflare runs it for every pushed branch.
+      - name: Wait for Workers Builds
+        run: |
+          for _ in $(seq 80); do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" \
+              --jq '[.check_runs[] | select(.name == "Workers Builds: website")][0].conclusion // empty')
+            if [ -n "$conclusion" ]; then break; fi
+            sleep 15
+          done
+          echo "Workers Builds: ${conclusion:-did not finish}"
+          [ "$conclusion" = success ]
+      # Pushes with GITHUB_TOKEN do not start the workflows which the ruleset
+      # requires. The test job ran the same checks, so report them as statuses.
+      - name: Report the results
+        run: |
+          for context in build typecheck lint fmt gitleaks; do
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success \
+              -f context="$context" -f description="Passed in flake-update" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          done
+      # Without force, this fails if main has moved on. The next run tries again.
+      - name: Move main to the tested commit
+        run: |
+          gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$SHA"
+          gh api --silent -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
