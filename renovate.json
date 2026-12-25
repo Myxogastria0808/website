@@ -17,15 +17,21 @@
   "platformAutomerge": false,
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "automerge": false
+    "automerge": true,
+    "automergeSchedule": ["at any time"]
   },
   "packageRules": [
     {
-      "description": "Automerge patch/minor updates of stable npm packages, except the build and deploy toolchain",
+      "description": "Automerge all npm updates, including major and 0.x, except the build and deploy toolchain",
       "matchDatasources": ["npm"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "matchCurrentVersion": "!/^0/",
+      "matchUpdateTypes": ["patch", "minor", "major"],
       "matchPackageNames": ["!wrangler", "!@cloudflare/vite-plugin"],
+      "automerge": true
+    },
+    {
+      "description": "Automerge GitHub Actions version updates. Digest-only updates stay manual because a moved tag can mean tampering",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["patch", "minor", "major"],
       "automerge": true
     },
     {
