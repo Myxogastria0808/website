@@ -17,7 +17,8 @@
   "platformAutomerge": false,
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "automerge": false
+    "automerge": true,
+    "automergeSchedule": ["at any time"]
   },
   "packageRules": [
     {
@@ -25,6 +26,12 @@
       "matchDatasources": ["npm"],
       "matchUpdateTypes": ["patch", "minor", "major"],
       "matchPackageNames": ["!wrangler", "!@cloudflare/vite-plugin"],
+      "automerge": true
+    },
+    {
+      "description": "Automerge GitHub Actions version updates. Digest-only updates stay manual because a moved tag can mean tampering",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["patch", "minor", "major"],
       "automerge": true
     },
     {
