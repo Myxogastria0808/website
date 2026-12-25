@@ -1,0 +1,47 @@
+# Dependency updates and deployment
+
+Dependency updates are merged automatically, and every merge to `main` is deployed to <https://yukiosada.work> without approval.
+
+## Flow
+
+1. [Renovate](../renovate.json) opens a pull request for an update.
+2. The required checks run. `build` also starts the production build and checks that every page responds ([`smoke-test.ts`](../scripts/smoke-test.ts)).
+3. Renovate merges the pull request if all checks pass. This includes major updates.
+4. Cloudflare Workers Builds deploys `main`.
+
+## When updates are merged
+
+| Update                                             | Waits for                | Merged on |
+| -------------------------------------------------- | ------------------------ | --------- |
+| npm packages, Bun and GitHub Actions               | 7 days after publication | Saturday  |
+| Weekly refresh of `bun.lock` (transitive packages) | 3 days after publication | Saturday  |
+| Security fix                                       | Nothing                  | Any day   |
+
+Exceptions:
+
+- `wrangler` and `@cloudflare/vite-plugin` are updated in one pull request. A newer `wrangler` with an older plugin makes pages return 500 in `vike preview`.
+- `@cloudflare/vite-plugin` stays on v1 until [Vike supports v2](https://github.com/vikejs/vike/issues/3902).
+- If only the commit behind the same GitHub Actions version changes, the pull request is merged by hand. A moved tag can mean tampering.
+
+If a check fails, the pull request stays open and is handled by hand. The [Dependency Dashboard](https://github.com/Myxogastria0808/website/issues/30) lists all pending updates.
+
+## What Bun rejects
+
+[`bunfig.toml`](../bunfig.toml) makes Bun refuse versions younger than 3 days when it resolves them, including transitive packages. Renovate cannot add exceptions for Bun, so a security fix younger than 3 days fails. Retry the pull request from the Dependency Dashboard once the version is old enough. If it is urgent, check the release and add `<package>@<version>` to `minimumReleaseAgeExcludes`.
+
+## What the checks do not catch
+
+- Broken layout or interactions. The checks only cover the build and the responses of the pages.
+- Malicious code nobody has reported within the waiting period. Security fixes skip that period.
+
+## If a bad update is deployed
+
+Run `bunx wrangler rollback` to restore the previous version, then revert the pull request on `main`. Otherwise the next deployment brings the update back.
+
+## Setup
+
+**Ruleset `main: required checks`.** Requires `build`, `typecheck`, `lint`, `fmt`, `gitleaks` and `Workers Builds: website` on an up-to-date branch, and forbids force pushes and deletion. Repository admins can bypass it.
+
+**Dependabot alerts.** Enabled, because Renovate reads them to find security fixes. Dependabot itself does not open pull requests.
+
+**Bun version.** `packageManager` in `package.json` pins the version used in GitHub Actions. Without it, the newest release would be used without any waiting period.
