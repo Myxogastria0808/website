@@ -21,10 +21,9 @@
   },
   "packageRules": [
     {
-      "description": "Automerge patch/minor updates of stable npm packages, except the build and deploy toolchain",
+      "description": "Automerge all npm updates, including major and 0.x, except the build and deploy toolchain",
       "matchDatasources": ["npm"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "matchCurrentVersion": "!/^0/",
+      "matchUpdateTypes": ["patch", "minor", "major"],
       "matchPackageNames": ["!wrangler", "!@cloudflare/vite-plugin"],
       "automerge": true
     },
