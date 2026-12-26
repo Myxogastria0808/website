@@ -68,18 +68,8 @@ jobs:
       - run: gitleaks git --no-banner --redact .
       - run: bun run build
       - run: bun run test:smoke
-      - name: Open the site in agent-browser
         env:
           AGENT_BROWSER_ARGS: --no-sandbox # Ubuntu runners block the sandbox of Chromium
-        run: |
-          node_modules/.bin/vike preview --port 4173 &
-          trap 'agent-browser close; kill %1' EXIT
-          for _ in $(seq 60); do
-            if curl -fsS -o /dev/null http://localhost:4173; then break; fi
-            sleep 1
-          done
-          agent-browser open http://localhost:4173
-          agent-browser get title | tee /dev/stderr | grep -q "Yuki Osada"
 
   publish:
     needs: [update, test]

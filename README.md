@@ -23,6 +23,7 @@ bun run dev       # Start dev server
 bun run build     # Production build
 bun run preview   # Build + preview locally
 bun run deploy    # Build + deploy to Cloudflare Workers
+bun run test:smoke # Check the production build, also in a browser (run build first, inside `nix develop`)
 bun run typecheck # Type-check (tsc --noEmit)
 bun run lint      # Lint with oxlint
 bun run format    # Format with oxfmt
