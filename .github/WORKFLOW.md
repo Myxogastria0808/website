@@ -5,7 +5,7 @@ Dependency updates are merged automatically, and every merge to `main` is deploy
 ## Flow
 
 1. [Renovate](../renovate.json) opens a pull request for an update.
-2. The required checks run. `build` also starts the production build and checks that every page responds ([`smoke-test.ts`](../scripts/smoke-test.ts)).
+2. The required checks run. `build` also runs the smoke test ([`smoke-test.ts`](../scripts/smoke-test.ts)): it starts the production build, checks that every page responds, and checks in a browser that the lambda rain is drawn, a link opens the next page with the transition, and the search on `/works` filters the works.
 3. Renovate merges the pull request if all checks pass. This includes major updates.
 4. Cloudflare Workers Builds deploys `main`.
 
@@ -29,7 +29,7 @@ If a check fails, the pull request stays open and is handled by hand. The [Depen
 
 The [`flake-update` workflow](workflows/flake-update.yaml) runs `nix flake update` every Wednesday, separately from Renovate. It pushes the update to the branch `flake-update`, runs all checks inside the updated dev shell, and moves `main` to that commit only if they pass. There is no pull request. If it fails, `main` stays as it is and the next run tries again.
 
-- The 7 day wait does not apply: the inputs are updated to their latest commits. `flake.lock` only affects the local dev shell. The site is built without Nix.
+- The 7 day wait does not apply: the inputs are updated to their latest commits. `flake.lock` affects the local dev shell and the smoke test, which takes Bun, agent-browser and Chromium from it. The deployed site is built without Nix.
 - If a required check of `main` is added or renamed, change the `test` and `publish` jobs too.
 - GitHub stops the schedule after 60 days without activity in the repository. Enable it again on the Actions page.
 
@@ -39,7 +39,7 @@ The [`flake-update` workflow](workflows/flake-update.yaml) runs `nix flake updat
 
 ## What the checks do not catch
 
-- Broken layout or interactions. The checks only cover the build and the responses of the pages.
+- Broken layout, and interactions which the smoke test does not try.
 - Malicious code nobody has reported within the waiting period. Security fixes skip that period.
 
 ## If a bad update is deployed
@@ -52,4 +52,4 @@ Run `bunx wrangler rollback` to restore the previous version, then revert the pu
 
 **Dependabot alerts.** Enabled, because Renovate reads them to find security fixes. Dependabot itself does not open pull requests.
 
-**Bun version.** `packageManager` in `package.json` pins the version used in GitHub Actions. Without it, the newest release would be used without any waiting period.
+**Bun version.** `packageManager` in `package.json` pins the version used in GitHub Actions, except inside the dev shell (the smoke test and `flake-update`). Without it, the newest release would be used without any waiting period.
