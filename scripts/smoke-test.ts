@@ -12,7 +12,9 @@ const getFreePort = async () => {
 const PORT = await getFreePort();
 const ORIGIN = `http://localhost:${PORT}`;
 const START_TIMEOUT_MS = 60_000;
-const BROWSER_TIMEOUT_MS = 30_000;
+// agent-browser stops waiting for a response after about 30 seconds, and older versions then send the command again: stay
+// below that
+const BROWSER_TIMEOUT_MS = 20_000;
 const ROUTES = [
   { path: "/", status: 200 },
   { path: "/works", status: 200 },
